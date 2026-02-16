@@ -52,10 +52,17 @@ private:
 
     // Time variables
     int hh, mm, ss;
+    int last_ss = -1; // Optimized: track last rendered second to skip redundant frames
+    bool forceRedraw = true; // Optimized: force a redraw when config changes
     String dayStr;
     String dateStr;
 
+    // Optimized: Pre-calculate colors to avoid expensive alphaBlend in the render loop
+    uint16_t cachedGlowColor;
+    uint16_t cachedRingBgColor;
+
     // Rendering sub-functions
+    void updateCachedColors();
     void drawGlow();
     void drawProgressRings();
     void drawTime();
