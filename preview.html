@@ -379,6 +379,15 @@
             is24h: true
         };
 
+        // Cache DOM elements for performance
+        const timeEl = document.getElementById('time');
+        const secondsEl = document.getElementById('seconds');
+        const dateEl = document.getElementById('date');
+
+        // Track last values to minimize DOM updates
+        let lastTimeStr = "";
+        let lastDateStr = "";
+
         function updateUI() {
             const watch = document.getElementById('watch');
             const glow = document.getElementById('glow');
@@ -415,12 +424,27 @@
                 hours = hours % 12 || 12;
             }
             const hoursStr = String(hours).padStart(2, '0');
+            const timeStr = `${hoursStr}:${minutes}`;
 
-            document.getElementById('time').textContent = `${hoursStr}:${minutes}`;
-            document.getElementById('seconds').textContent = seconds;
+            // Only update time if it changed (every minute)
+            if (timeStr !== lastTimeStr) {
+                timeEl.textContent = timeStr;
+                lastTimeStr = timeStr;
+            }
 
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+            // Seconds always change every call (1Hz)
+            secondsEl.textContent = seconds;
+
+            // Only update date if it changed (once a day)
+            // This avoids expensive toLocaleDateString calls
+            const dateOptions = { day: 'numeric' };
+            const dayOfMonth = now.toLocaleDateString('es-ES', dateOptions);
+
+            if (dayOfMonth !== lastDateStr) {
+                const fullOptions = { weekday: 'short', month: 'short', day: 'numeric' };
+                dateEl.textContent = now.toLocaleDateString('es-ES', fullOptions).toUpperCase();
+                lastDateStr = dayOfMonth;
+            }
         }
 
         // Event Listeners
