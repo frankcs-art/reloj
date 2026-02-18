@@ -379,14 +379,30 @@
             is24h: true
         };
 
+        // Optimized: Cache for DOM elements to avoid redundant lookups in the 1Hz update loop
+        const elements = {};
+        function getEl(id, selector) {
+            const key = id || selector;
+            if (!elements[key]) {
+                elements[key] = id ? document.getElementById(id) : document.querySelector(selector);
+            }
+            return elements[key];
+        }
+
+        // Optimized: State tracking to implement change detection and skip redundant DOM writes
+        let lastTimeStr = "";
+        let lastSecondsStr = "";
+        let lastDateDay = -1;
+        const dateOptions = { weekday: 'short', month: 'short', day: 'numeric' };
+
         function updateUI() {
-            const watch = document.getElementById('watch');
-            const glow = document.getElementById('glow');
-            const outerProgress = document.querySelector('.outer-progress');
-            const innerProgress = document.querySelector('.inner-progress');
-            const stepsStat = document.querySelector('.steps');
-            const bpmStat = document.querySelector('.bpm');
-            const jsonOut = document.getElementById('json-out');
+            const watch = getEl('watch');
+            const glow = getEl('glow');
+            const outerProgress = getEl(null, '.outer-progress');
+            const innerProgress = getEl(null, '.inner-progress');
+            const stepsStat = getEl(null, '.steps');
+            const bpmStat = getEl(null, '.bpm');
+            const jsonOut = getEl('json-out');
 
             watch.style.backgroundColor = config.bgColor;
             glow.style.background = `radial-gradient(circle at center, ${config.accentColor1}44 0%, transparent 70%)`;
@@ -395,7 +411,9 @@
             innerProgress.style.borderTopColor = config.accentColor1 + '99';
 
             stepsStat.style.display = config.showSteps ? 'flex' : 'none';
-            stepsStat.querySelector('.stat-value').style.color = config.accentColor1;
+            // Optimized: Cache nested element
+            if (!elements['stepsValue']) elements['stepsValue'] = stepsStat.querySelector('.stat-value');
+            elements['stepsValue'].style.color = config.accentColor1;
 
             bpmStat.style.display = config.showBPM ? 'flex' : 'none';
 
@@ -407,6 +425,14 @@
 
         function updateTime() {
             const now = new Date();
+            const currentDay = now.getDate();
+
+            // Optimized: Only recalculate and update date when the day changes (1 call/day vs 1 call/sec)
+            if (currentDay !== lastDateDay) {
+                getEl('date').textContent = now.toLocaleDateString('es-ES', dateOptions).toUpperCase();
+                lastDateDay = currentDay;
+            }
+
             let hours = now.getHours();
             const minutes = String(now.getMinutes()).padStart(2, '0');
             const seconds = String(now.getSeconds()).padStart(2, '0');
@@ -415,12 +441,19 @@
                 hours = hours % 12 || 12;
             }
             const hoursStr = String(hours).padStart(2, '0');
+            const timeStr = `${hoursStr}:${minutes}`;
 
-            document.getElementById('time').textContent = `${hoursStr}:${minutes}`;
-            document.getElementById('seconds').textContent = seconds;
+            // Optimized: Only update time text if it actually changed (1 update/min vs 1 update/sec)
+            if (timeStr !== lastTimeStr) {
+                getEl('time').textContent = timeStr;
+                lastTimeStr = timeStr;
+            }
 
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+            // Optimized: Skip redundant seconds update if same
+            if (seconds !== lastSecondsStr) {
+                getEl('seconds').textContent = seconds;
+                lastSecondsStr = seconds;
+            }
         }
 
         // Event Listeners
