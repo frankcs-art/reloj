@@ -370,6 +370,16 @@
     </div>
 
     <script>
+        // DOM Element Cache to eliminate redundant lookups in high-frequency loops
+        const elements = {};
+        function getEl(id, selector) {
+            const key = id || selector;
+            if (!elements[key]) {
+                elements[key] = id ? document.getElementById(id) : document.querySelector(selector);
+            }
+            return elements[key];
+        }
+
         const config = {
             bgColor: "#0F0C29",
             accentColor1: "#00D2FF",
@@ -380,13 +390,13 @@
         };
 
         function updateUI() {
-            const watch = document.getElementById('watch');
-            const glow = document.getElementById('glow');
-            const outerProgress = document.querySelector('.outer-progress');
-            const innerProgress = document.querySelector('.inner-progress');
-            const stepsStat = document.querySelector('.steps');
-            const bpmStat = document.querySelector('.bpm');
-            const jsonOut = document.getElementById('json-out');
+            const watch = getEl('watch');
+            const glow = getEl('glow');
+            const outerProgress = getEl(null, '.outer-progress');
+            const innerProgress = getEl(null, '.inner-progress');
+            const stepsStat = getEl(null, '.steps');
+            const bpmStat = getEl(null, '.bpm');
+            const jsonOut = getEl('json-out');
 
             watch.style.backgroundColor = config.bgColor;
             glow.style.background = `radial-gradient(circle at center, ${config.accentColor1}44 0%, transparent 70%)`;
@@ -405,36 +415,55 @@
             jsonOut.textContent = JSON.stringify(config, null, 2);
         }
 
+        let lastTimeStr = '';
+        let lastSecondsStr = '';
+        let lastDateDay = -1;
+
         function updateTime() {
             const now = new Date();
-            let hours = now.getHours();
-            const minutes = String(now.getMinutes()).padStart(2, '0');
             const seconds = String(now.getSeconds()).padStart(2, '0');
             
+            // 1. Update seconds (every second)
+            if (seconds !== lastSecondsStr) {
+                getEl('seconds').textContent = seconds;
+                lastSecondsStr = seconds;
+            }
+
+            // 2. Update time (HH:mm) - only every minute
+            let hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
             if (!config.is24h) {
                 hours = hours % 12 || 12;
             }
             const hoursStr = String(hours).padStart(2, '0');
+            const timeStr = `${hoursStr}:${minutes}`;
 
-            document.getElementById('time').textContent = `${hoursStr}:${minutes}`;
-            document.getElementById('seconds').textContent = seconds;
+            if (timeStr !== lastTimeStr) {
+                getEl('time').textContent = timeStr;
+                lastTimeStr = timeStr;
+            }
 
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+            // 3. Update date - only every day
+            const currentDay = now.getDate();
+            if (currentDay !== lastDateDay) {
+                const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                getEl('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+                lastDateDay = currentDay;
+            }
         }
 
-        // Event Listeners
-        document.getElementById('cfg-bg').addEventListener('input', (e) => { config.bgColor = e.target.value; updateUI(); });
-        document.getElementById('cfg-accent1').addEventListener('input', (e) => { config.accentColor1 = e.target.value; updateUI(); });
-        document.getElementById('cfg-accent2').addEventListener('input', (e) => { config.accentColor2 = e.target.value; updateUI(); });
-        document.getElementById('cfg-steps').addEventListener('change', (e) => { config.showSteps = e.target.checked; updateUI(); });
-        document.getElementById('cfg-bpm').addEventListener('change', (e) => { config.showBPM = e.target.checked; updateUI(); });
-        document.getElementById('cfg-format').addEventListener('change', (e) => { config.is24h = e.target.value === '24h'; updateUI(); });
+        // Event Listeners - Optimized with DOM caching
+        getEl('cfg-bg').addEventListener('input', (e) => { config.bgColor = e.target.value; updateUI(); });
+        getEl('cfg-accent1').addEventListener('input', (e) => { config.accentColor1 = e.target.value; updateUI(); });
+        getEl('cfg-accent2').addEventListener('input', (e) => { config.accentColor2 = e.target.value; updateUI(); });
+        getEl('cfg-steps').addEventListener('change', (e) => { config.showSteps = e.target.checked; updateUI(); });
+        getEl('cfg-bpm').addEventListener('change', (e) => { config.showBPM = e.target.checked; updateUI(); });
+        getEl('cfg-format').addEventListener('change', (e) => { config.is24h = e.target.value === '24h'; updateUI(); });
 
-        document.getElementById('copy-btn').addEventListener('click', () => {
-            const jsonText = document.getElementById('json-out').textContent;
+        getEl('copy-btn').addEventListener('click', () => {
+            const jsonText = getEl('json-out').textContent;
             navigator.clipboard.writeText(jsonText).then(() => {
-                const btn = document.getElementById('copy-btn');
+                const btn = getEl('copy-btn');
                 const originalText = btn.textContent;
                 btn.textContent = '¡Copiado!';
                 btn.style.background = '#00b875';
