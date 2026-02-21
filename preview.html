@@ -370,6 +370,7 @@
     </div>
 
     <script>
+        // Optimization: Global configuration state
         const config = {
             bgColor: "#0F0C29",
             accentColor1: "#00D2FF",
@@ -379,31 +380,53 @@
             is24h: true
         };
 
+        // Optimization: Cache DOM elements to avoid redundant lookups (expensive in a 1Hz loop)
+        const elements = new Map();
+        function getEl(id, selector) {
+            const key = id || selector;
+            if (!elements.has(key)) {
+                elements.set(key, id ? document.getElementById(id) : document.querySelector(selector));
+            }
+            return elements.get(key);
+        }
+
         function updateUI() {
-            const watch = document.getElementById('watch');
-            const glow = document.getElementById('glow');
-            const outerProgress = document.querySelector('.outer-progress');
-            const innerProgress = document.querySelector('.inner-progress');
-            const stepsStat = document.querySelector('.steps');
-            const bpmStat = document.querySelector('.bpm');
-            const jsonOut = document.getElementById('json-out');
+            // Use cached elements
+            const watch = getEl('watch');
+            const glow = getEl('glow');
+            const outerProgress = getEl(null, '.outer-progress');
+            const innerProgress = getEl(null, '.inner-progress');
+            const stepsStat = getEl(null, '.steps');
+            const bpmStat = getEl(null, '.bpm');
+            const jsonOut = getEl('json-out');
+
+            // Defensive checks to ensure stability
+            if (!watch || !glow) return;
 
             watch.style.backgroundColor = config.bgColor;
             glow.style.background = `radial-gradient(circle at center, ${config.accentColor1}44 0%, transparent 70%)`;
 
-            outerProgress.style.borderTopColor = config.accentColor1;
-            innerProgress.style.borderTopColor = config.accentColor1 + '99';
+            if (outerProgress) outerProgress.style.borderTopColor = config.accentColor1;
+            if (innerProgress) innerProgress.style.borderTopColor = config.accentColor1 + '99';
 
-            stepsStat.style.display = config.showSteps ? 'flex' : 'none';
-            stepsStat.querySelector('.stat-value').style.color = config.accentColor1;
+            if (stepsStat) {
+                stepsStat.style.display = config.showSteps ? 'flex' : 'none';
+                const val = stepsStat.querySelector('.stat-value');
+                if (val) val.style.color = config.accentColor1;
+            }
 
-            bpmStat.style.display = config.showBPM ? 'flex' : 'none';
+            if (bpmStat) bpmStat.style.display = config.showBPM ? 'flex' : 'none';
 
             document.documentElement.style.setProperty('--accent-blue', config.accentColor1);
             document.documentElement.style.setProperty('--accent-purple', config.accentColor2);
 
             jsonOut.textContent = JSON.stringify(config, null, 2);
         }
+
+        // Optimization: State variables for change detection to minimize DOM churn
+        let lastTimeStr = '';
+        let lastSecondsStr = '';
+        let lastDateDay = -1;
 
         function updateTime() {
             const now = new Date();
@@ -416,11 +439,30 @@
             }
             const hoursStr = String(hours).padStart(2, '0');
 
-            document.getElementById('time').textContent = `${hoursStr}:${minutes}`;
-            document.getElementById('seconds').textContent = seconds;
+            // Change Detection: Only update the DOM if the values actually changed
+            const timeStr = `${hoursStr}:${minutes}`;
+            if (timeStr !== lastTimeStr) {
+                const timeEl = getEl('time');
+                if (timeEl) timeEl.textContent = timeStr;
+                lastTimeStr = timeStr;
+            }
 
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+            if (seconds !== lastSecondsStr) {
+                const secondsEl = getEl('seconds');
+                if (secondsEl) secondsEl.textContent = seconds;
+                lastSecondsStr = seconds;
+            }
+
+            // The date only changes once a day. Avoid expensive toLocaleDateString every second.
+            const currentDay = now.getDate();
+            if (currentDay !== lastDateDay) {
+                const dateEl = getEl('date');
+                if (dateEl) {
+                    const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                    dateEl.textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+                }
+                lastDateDay = currentDay;
+            }
         }
 
         // Event Listeners

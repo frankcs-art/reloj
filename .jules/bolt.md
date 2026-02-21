@@ -9,3 +9,7 @@
 ## 2025-02-12 - Optimizing Mobile Preview Recomposition
 **Learning:** In the mobile module, a 1Hz clock update was causing the entire screen to recompose every second because the `currentTime` state was read directly for formatting. Moving expensive objects (Brush, List, DateTimeFormatter) to top-level constants and using `derivedStateOf` for the formatted time (HH:mm) reduced the recomposition frequency from 1Hz to 1/60Hz, a ~98% reduction in UI work.
 **Action:** Always check for direct state reads of high-frequency variables in root-level Composables. Move static object allocations out of the Composable scope.
+
+## 2026-02-21 - Optimizing Web Preview DOM Performance
+**Learning:** In 1Hz update loops (like clocks), redundant DOM lookups and updates can cause measurable CPU churn and browser reflows. Caching elements in a Map and implementing change detection (comparing against last state) ensures that text content is only updated when it actually changes. Additionally, expensive operations like `toLocaleDateString` should be guarded by date-change detection since they only need to run once per day.
+**Action:** Use a DOM element cache and state-based change detection for all high-frequency UI updates in web previews.
