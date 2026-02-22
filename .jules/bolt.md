@@ -9,3 +9,7 @@
 ## 2025-02-12 - Optimizing Mobile Preview Recomposition
 **Learning:** In the mobile module, a 1Hz clock update was causing the entire screen to recompose every second because the `currentTime` state was read directly for formatting. Moving expensive objects (Brush, List, DateTimeFormatter) to top-level constants and using `derivedStateOf` for the formatted time (HH:mm) reduced the recomposition frequency from 1Hz to 1/60Hz, a ~98% reduction in UI work.
 **Action:** Always check for direct state reads of high-frequency variables in root-level Composables. Move static object allocations out of the Composable scope.
+
+## 2026-02-22 - Glance Widget Object Allocation Optimization
+**Learning:** In Glance widgets, the `provideContent` block is called whenever the widget needs to be updated. Allocating expensive objects like `DateTimeFormatter` or `TextStyle` inside this block leads to redundant garbage collection pressure. Moving these to top-level constants significantly improves the efficiency of widget updates.
+**Action:** Always extract static UI objects and formatters to top-level private constants in Glance widgets.
