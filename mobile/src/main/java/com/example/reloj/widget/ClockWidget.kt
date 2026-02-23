@@ -18,36 +18,47 @@ import androidx.glance.unit.ColorProvider
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+// Optimized: Static UI constants moved to top-level private properties.
+// In Glance, provideContent is called whenever the widget needs to be updated.
+// Moving these allocations out of the provideContent block avoids redundant
+// object creation (DateTimeFormatter, TextStyle, ColorProvider) on every update.
+private val TimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+private val BackgroundColor = Color(0xFF0F0C29)
+private val AccentColor = Color(0xFF00D2FF)
+
+private val MainTimeStyle = TextStyle(
+    color = ColorProvider(Color.White),
+    fontSize = 32.sp,
+    fontWeight = FontWeight.Bold
+)
+
+private val TitleStyle = TextStyle(
+    color = ColorProvider(AccentColor),
+    fontSize = 10.sp,
+    fontWeight = FontWeight.Medium
+)
+
 class ClockWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val time = LocalTime.now()
-            val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
             
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(Color(0xFF0F0C29))
+                    .background(BackgroundColor)
                     .padding(12.dp),
                 verticalAlignment = Alignment.Vertical.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
                 Text(
-                    text = time.format(timeFormatter),
-                    style = TextStyle(
-                        color = ColorProvider(Color.White),
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    text = time.format(TimeFormatter),
+                    style = MainTimeStyle
                 )
                 Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
                     text = "RELOJ GALÁCTICO",
-                    style = TextStyle(
-                        color = ColorProvider(Color(0xFF00D2FF)),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    style = TitleStyle
                 )
                 
                 Row(
@@ -58,7 +69,7 @@ class ClockWidget : GlanceAppWidget() {
                         modifier = GlanceModifier
                             .height(2.dp)
                             .width(40.dp)
-                            .background(Color(0xFF00D2FF))
+                            .background(AccentColor)
                     ) {}
                 }
             }
