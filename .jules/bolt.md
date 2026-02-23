@@ -9,3 +9,7 @@
 ## 2025-02-12 - Optimizing Mobile Preview Recomposition
 **Learning:** In the mobile module, a 1Hz clock update was causing the entire screen to recompose every second because the `currentTime` state was read directly for formatting. Moving expensive objects (Brush, List, DateTimeFormatter) to top-level constants and using `derivedStateOf` for the formatted time (HH:mm) reduced the recomposition frequency from 1Hz to 1/60Hz, a ~98% reduction in UI work.
 **Action:** Always check for direct state reads of high-frequency variables in root-level Composables. Move static object allocations out of the Composable scope.
+
+## 2026-02-23 - Glance Widget Allocation Optimization
+**Learning:** In Jetpack Glance widgets, the `provideContent` block is executed whenever the widget needs to be updated. Allocating expensive objects like `DateTimeFormatter`, `TextStyle`, and `ColorProvider` inside this block causes redundant object creation and increased GC pressure. Moving these to top-level private constants ensures they are allocated only once and reused across all widget updates.
+**Action:** Always move static UI objects and formatters to top-level constants in Glance widgets.
