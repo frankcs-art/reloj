@@ -379,14 +379,29 @@
             is24h: true
         };
 
+        // Optimized DOM element cache
+        const elements = {};
+        function getEl(id, selector) {
+            const key = id || selector;
+            if (!elements[key]) {
+                elements[key] = id ? document.getElementById(id) : document.querySelector(selector);
+            }
+            return elements[key];
+        }
+
+        // Performance: Track last states to skip redundant DOM updates
+        let lastTimeStr = "";
+        let lastSecondsStr = "";
+        let lastDateDay = -1;
+
         function updateUI() {
-            const watch = document.getElementById('watch');
-            const glow = document.getElementById('glow');
-            const outerProgress = document.querySelector('.outer-progress');
-            const innerProgress = document.querySelector('.inner-progress');
-            const stepsStat = document.querySelector('.steps');
-            const bpmStat = document.querySelector('.bpm');
-            const jsonOut = document.getElementById('json-out');
+            const watch = getEl('watch');
+            const glow = getEl('glow');
+            const outerProgress = getEl(null, '.outer-progress');
+            const innerProgress = getEl(null, '.inner-progress');
+            const stepsStat = getEl(null, '.steps');
+            const bpmStat = getEl(null, '.bpm');
+            const jsonOut = getEl('json-out');
 
             watch.style.backgroundColor = config.bgColor;
             glow.style.background = `radial-gradient(circle at center, ${config.accentColor1}44 0%, transparent 70%)`;
@@ -407,6 +422,15 @@
 
         function updateTime() {
             const now = new Date();
+            const currentDay = now.getDate();
+
+            // Performance: Only update date string if the day has changed
+            if (currentDay !== lastDateDay) {
+                const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                getEl('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+                lastDateDay = currentDay;
+            }
+
             let hours = now.getHours();
             const minutes = String(now.getMinutes()).padStart(2, '0');
             const seconds = String(now.getSeconds()).padStart(2, '0');
@@ -415,12 +439,19 @@
                 hours = hours % 12 || 12;
             }
             const hoursStr = String(hours).padStart(2, '0');
+            const timeStr = `${hoursStr}:${minutes}`;
 
-            document.getElementById('time').textContent = `${hoursStr}:${minutes}`;
-            document.getElementById('seconds').textContent = seconds;
+            // Performance: Only update DOM if HH:mm has changed
+            if (timeStr !== lastTimeStr) {
+                getEl('time').textContent = timeStr;
+                lastTimeStr = timeStr;
+            }
 
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+            // Performance: Only update DOM if seconds have changed
+            if (seconds !== lastSecondsStr) {
+                getEl('seconds').textContent = seconds;
+                lastSecondsStr = seconds;
+            }
         }
 
         // Event Listeners
