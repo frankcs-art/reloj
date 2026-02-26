@@ -334,9 +334,9 @@
         
         <div class="progress-rings">
             <div class="ring outer-ring"></div>
-            <div class="ring outer-progress"></div>
+            <div id="outer-progress" class="ring outer-progress"></div>
             <div class="ring inner-ring"></div>
-            <div class="ring inner-progress"></div>
+            <div id="inner-progress" class="ring inner-progress"></div>
         </div>
 
         <div class="content">
@@ -346,11 +346,11 @@
                 <div class="seconds" id="seconds">26</div>
             </div>
             <div class="stats">
-                <div class="stat-item steps">
+                <div id="steps-stat" class="stat-item steps">
                     <span class="stat-value">8.2k</span>
                     <span class="stat-label">STEPS</span>
                 </div>
-                <div class="stat-item bpm">
+                <div id="bpm-stat" class="stat-item bpm">
                     <span class="stat-value">85</span>
                     <span class="stat-label">BPM</span>
                 </div>
@@ -379,14 +379,29 @@
             is24h: true
         };
 
+        // Optimized: Elements cache to eliminate redundant DOM lookups
+        const elements = new Map();
+        function getEl(id, selector) {
+            const key = id || selector;
+            if (!elements.has(key)) {
+                elements.set(key, id ? document.getElementById(id) : document.querySelector(selector));
+            }
+            return elements.get(key);
+        }
+
+        // Optimized: State variables for change detection
+        let lastTimeStr = "";
+        let lastSecondsStr = "";
+        let lastDateStr = "";
+
         function updateUI() {
-            const watch = document.getElementById('watch');
-            const glow = document.getElementById('glow');
-            const outerProgress = document.querySelector('.outer-progress');
-            const innerProgress = document.querySelector('.inner-progress');
-            const stepsStat = document.querySelector('.steps');
-            const bpmStat = document.querySelector('.bpm');
-            const jsonOut = document.getElementById('json-out');
+            const watch = getEl('watch');
+            const glow = getEl('glow');
+            const outerProgress = getEl('outer-progress');
+            const innerProgress = getEl('inner-progress');
+            const stepsStat = getEl('steps-stat');
+            const bpmStat = getEl('bpm-stat');
+            const jsonOut = getEl('json-out');
 
             watch.style.backgroundColor = config.bgColor;
             glow.style.background = `radial-gradient(circle at center, ${config.accentColor1}44 0%, transparent 70%)`;
@@ -409,18 +424,32 @@
             const now = new Date();
             let hours = now.getHours();
             const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const secondsStr = String(now.getSeconds()).padStart(2, '0');
             
             if (!config.is24h) {
                 hours = hours % 12 || 12;
             }
             const hoursStr = String(hours).padStart(2, '0');
+            const timeStr = `${hoursStr}:${minutes}`;
 
-            document.getElementById('time').textContent = `${hoursStr}:${minutes}`;
-            document.getElementById('seconds').textContent = seconds;
+            // Optimized: Use change detection to avoid redundant textContent assignments
+            if (timeStr !== lastTimeStr) {
+                getEl('time').textContent = timeStr;
+                lastTimeStr = timeStr;
+            }
 
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+            if (secondsStr !== lastSecondsStr) {
+                getEl('seconds').textContent = secondsStr;
+                lastSecondsStr = secondsStr;
+            }
+
+            // Optimized: Only call expensive toLocaleDateString when the date actually changes
+            const dateKey = now.toDateString();
+            if (dateKey !== lastDateStr) {
+                const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                getEl('date').textContent = now.toLocaleDateString('es-ES', options).toUpperCase();
+                lastDateStr = dateKey;
+            }
         }
 
         // Event Listeners
