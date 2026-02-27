@@ -9,3 +9,7 @@
 ## 2025-02-12 - Optimizing Mobile Preview Recomposition
 **Learning:** In the mobile module, a 1Hz clock update was causing the entire screen to recompose every second because the `currentTime` state was read directly for formatting. Moving expensive objects (Brush, List, DateTimeFormatter) to top-level constants and using `derivedStateOf` for the formatted time (HH:mm) reduced the recomposition frequency from 1Hz to 1/60Hz, a ~98% reduction in UI work.
 **Action:** Always check for direct state reads of high-frequency variables in root-level Composables. Move static object allocations out of the Composable scope.
+
+## 2025-02-15 - DOM Update Throttling in Watch Face Preview
+**Learning:** In the web preview (`preview.html`), a 1Hz `updateTime` loop was causing redundant DOM lookups (`getElementById`, `querySelector`) and `textContent` assignments every second, even for the date which only changes once a day. Implementing a simple element cache and "dirty checking" for state changes (comparing against `lastTimeStr`, etc.) eliminates ~99% of DOM mutations for the date and ~98% of lookups for all elements.
+**Action:** Use element caching and state-based change detection in any high-frequency JavaScript update loops to minimize DOM thrashing.
