@@ -36,16 +36,16 @@ void WatchFace::updateConfig(String json) {
 
     bool bgChanged = false;
     if (doc.containsKey("bgColor")) {
-        uint16_t newBg = hexTo565(doc["bgColor"], config.bgColor);
+        uint16_t newBg = hexTo565(doc["bgColor"].as<const char*>(), config.bgColor);
         if (newBg != config.bgColor) {
             config.bgColor = newBg;
             bgChanged = true;
         }
     }
 
-    if (doc.containsKey("accentColor1")) config.accentColor1 = hexTo565(doc["accentColor1"], config.accentColor1);
-    if (doc.containsKey("accentColor2")) config.accentColor2 = hexTo565(doc["accentColor2"], config.accentColor2);
-    if (doc.containsKey("textColor")) config.textColor = hexTo565(doc["textColor"], config.textColor);
+    if (doc.containsKey("accentColor1")) config.accentColor1 = hexTo565(doc["accentColor1"].as<const char*>(), config.accentColor1);
+    if (doc.containsKey("accentColor2")) config.accentColor2 = hexTo565(doc["accentColor2"].as<const char*>(), config.accentColor2);
+    if (doc.containsKey("textColor")) config.textColor = hexTo565(doc["textColor"].as<const char*>(), config.textColor);
     if (doc.containsKey("showSteps")) config.showSteps = doc["showSteps"];
     if (doc.containsKey("showBPM")) config.showBPM = doc["showBPM"];
     if (doc.containsKey("is24h")) config.is24h = doc["is24h"];
