@@ -10,12 +10,25 @@ WatchFace::WatchFace() : tft(TFT_eSPI()) {
     config.showSteps = true;
     config.showBPM = true;
     config.is24h = true;
+
+    // Optimized: Initialize state tracking variables
+    last_ss = -1;
+    forceRedraw = true;
 }
 
 void WatchFace::init() {
     tft.init();
     tft.setRotation(0);
     tft.fillScreen(config.bgColor);
+
+    // Optimized: Pre-calculate colors once during initialization
+    updateCachedColors();
+}
+
+void WatchFace::updateCachedColors() {
+    // Optimized: alphaBlend is expensive. Pre-calculating these saves CPU every frame.
+    glowColor = tft.alphaBlend(128, config.accentColor1, config.bgColor);
+    ringBgColor = tft.alphaBlend(32, 0xFFFF, config.bgColor);
 }
 
 void WatchFace::updateConfig(String json) {
@@ -50,6 +63,10 @@ void WatchFace::updateConfig(String json) {
     if (doc.containsKey("showBPM")) config.showBPM = doc["showBPM"];
     if (doc.containsKey("is24h")) config.is24h = doc["is24h"];
 
+    // Optimized: Synchronize pre-calculated colors and force a redraw
+    updateCachedColors();
+    forceRedraw = true;
+
     // Redraw background only if it changed to prevent UI-based DoS and flickering
     if (bgChanged) {
         tft.fillScreen(config.bgColor);
@@ -68,8 +85,13 @@ void WatchFace::updateTime() {
 }
 
 void WatchFace::render() {
-    // In a real application, you might use Tft-eSPI Sprites to avoid flickering
-    // For this example, we render directly to the screen.
+    // Optimized: Speed is a feature. Skip rendering if the time hasn't changed
+    // (at the second level) and no redraw is forced. This significantly reduces
+    // SPI bus traffic and power consumption.
+    if (ss == last_ss && !forceRedraw) {
+        delay(20); // Faster loop for responsiveness but low CPU usage
+        return;
+    }
 
     // 1. Draw Background Glow (Simplified)
     drawGlow();
@@ -83,12 +105,16 @@ void WatchFace::render() {
     // 4. Draw Stats (Steps & BPM)
     drawStats();
 
-    delay(100); // Small delay to prevent high CPU usage
+    // Reset state tracking
+    last_ss = ss;
+    forceRedraw = false;
+
+    delay(20); // Optimized: Reduced delay for more responsive UI updates
 }
 
 void WatchFace::drawGlow() {
-    // Draw a subtle outer ring to simulate glow
-    tft.drawCircle(120, 120, 110, tft.alphaBlend(128, config.accentColor1, config.bgColor));
+    // Optimized: Use pre-calculated color to avoid expensive alphaBlend calls in every frame.
+    tft.drawCircle(120, 120, 110, glowColor);
 }
 
 void WatchFace::drawProgressRings() {
@@ -96,17 +122,15 @@ void WatchFace::drawProgressRings() {
     int centerY = 120;
 
     // Outer Ring (e.g., Steps)
-    // TFT_eSPI's drawSmoothArc is ideal for this if enabled in User_Setup.h
-    // Here we use a simpler approach for compatibility
-    tft.drawCircle(centerX, centerY, 100, tft.alphaBlend(32, 0xFFFF, config.bgColor));
+    // Optimized: Use cached ringBgColor
+    tft.drawCircle(centerX, centerY, 100, ringBgColor);
 
     // Draw progress part (mocking 75% progress)
-    // Use drawSmoothArc if available: tft.drawSmoothArc(centerX, centerY, 100, 90, 0, 270, config.accentColor1, config.bgColor);
-    // Fallback to simple circle for now
     tft.drawCircle(centerX, centerY, 101, config.accentColor1);
 
     // Inner Ring (e.g., Battery)
-    tft.drawCircle(centerX, centerY, 90, tft.alphaBlend(32, 0xFFFF, config.bgColor));
+    // Optimized: Use cached ringBgColor
+    tft.drawCircle(centerX, centerY, 90, ringBgColor);
     tft.drawCircle(centerX, centerY, 91, config.accentColor2);
 }
 
