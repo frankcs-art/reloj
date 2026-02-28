@@ -9,3 +9,7 @@
 ## 2025-02-12 - Optimizing Mobile Preview Recomposition
 **Learning:** In the mobile module, a 1Hz clock update was causing the entire screen to recompose every second because the `currentTime` state was read directly for formatting. Moving expensive objects (Brush, List, DateTimeFormatter) to top-level constants and using `derivedStateOf` for the formatted time (HH:mm) reduced the recomposition frequency from 1Hz to 1/60Hz, a ~98% reduction in UI work.
 **Action:** Always check for direct state reads of high-frequency variables in root-level Composables. Move static object allocations out of the Composable scope.
+
+## 2025-02-14 - Arduino Rendering & Color Optimization
+**Learning:** In microcontroller-based graphics, redrawing the entire screen every frame (e.g., at 10Hz) when only seconds change is a major source of SPI bus congestion and power drain. Implementing a frame-skipping check (using `last_ss` and `forceRedraw`) and pre-calculating expensive `alphaBlend` operations significantly improves performance and responsiveness.
+**Action:** Always implement state-based rendering and cache pre-calculated visual assets (colors, fonts, sprites) in embedded environments.
